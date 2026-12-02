@@ -25,7 +25,24 @@
     },
     tex: {
       inlineMath: [["$", "$"], ["\\(", "\\)"]],
-      displayMath: [["$$", "$$"], ["\\[", "\\]"]]
+      displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+      // Shorthands that authors define in their own preambles and use in
+      // abstracts. Macros only used in one paper are better replaced in the
+      // data (hotcrp_csv_to_json.py --corrections, "replace").
+      macros: {
+        eps: "\\varepsilon",
+        poly: "\\mathrm{poly}", polylog: "\\mathrm{polylog}", negl: "\\mathrm{negl}",
+        Tr: "\\operatorname{Tr}", tr: "\\operatorname{tr}", sgn: "\\operatorname{sgn}",
+        vol: "\\operatorname{vol}", opt: "\\mathrm{OPT}", GL: "\\mathrm{GL}",
+        R: "\\mathbb{R}", C: "\\mathbb{C}", N: "\\mathbb{N}", Z: "\\mathbb{Z}",
+        Q: "\\mathbb{Q}", F: "\\mathbb{F}", E: "\\mathbb{E}",
+        inner: ["\\langle #1, #2 \\rangle", 2],
+        llbracket: "[\\![", rrbracket: "]\\!]",
+        secp: "\\lambda",
+        P: "\\mathsf{P}", NP: "\\mathsf{NP}", BPP: "\\mathsf{BPP}", BQP: "\\mathsf{BQP}",
+        MA: "\\mathsf{MA}", QMA: "\\mathsf{QMA}", QCMA: "\\mathsf{QCMA}",
+        PSPACE: "\\mathsf{PSPACE}", qpoly: "\\mathsf{qpoly}"
+      }
     },
     startup: {
       typeset: false,
