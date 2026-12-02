@@ -295,6 +295,7 @@ Optional site parameters (`[params]` in `hugo.toml`):
 | `programScheduleSpeakers` | `true` | show speaker photos on schedule cards |
 | `archiveUrl` | none | where earlier editions are archived (e.g. `https://qcrypt.iaqi.org`), listed in `/llms.txt` |
 | `organizer` | none | `{name, url}` of the organizing body, in the conference's JSON-LD |
+| `math` | `false` | typeset LaTeX in paper titles and abstracts with MathJax (see the guide, "Maths in paper titles and abstracts") |
 | `[params.YEAR.event]` | none | facts of an edition for search engines and AI agents: `name, startDate, endDate, timezone, venue, address, attendanceMode, status, registrationUrl` and `[[params.YEAR.event.deadlines]]` blocks `{label, date}`. See the guide, "Information for AI agents" |
 
 Outputs for AI agents and other programs (output formats defined in this

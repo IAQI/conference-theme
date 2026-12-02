@@ -186,6 +186,24 @@ class SanitizeTest(unittest.TestCase):
         self.assertEqual(out[0]["options"]["arxiv-id"], "2503.19125")
         self.assertEqual(out[0]["options"]["talk-type"], "talk")
 
+    def test_latex_to_text(self):
+        f = sanitize_hotcrp_json.latex_to_text
+        self.assertEqual(f(r"Brand\~{a}o and G\"odel and Jamio\l{}kowski")[0],
+                         "Brandão and Gödel and Jamiołkowski")
+        self.assertEqual(f(r"a \emph{new} ``quantum-inspired'' {\em first} approach")[0],
+                         "a new “quantum-inspired” first approach")
+        self.assertEqual(f(r"Aaronson~\cite{a2018} and \href{https://x.org}{Phys. Rev. A \textbf{49}}")[0],
+                         "Aaronson and Phys. Rev. A 49")
+        self.assertEqual(f(r"rate~20\% and Choi--Jamio")[0], "rate 20% and Choi–Jamio")
+        # maths is left for MathJax; stray maths commands are wrapped in $...$
+        self.assertEqual(f(r"keep $\lambda_{i}$ and \(\vec{v}\) -- and $$a$$")[0],
+                         "keep $\\lambda_{i}$ and \\(\\vec{v}\\) – and $$a$$")
+        self.assertEqual(f(r"NP\not\subseteq BQP and QMA \neq QMA(2)"),
+                         ("NP$\\not\\subseteq$ BQP and QMA $\\neq$ QMA(2)", ["\\not\\subseteq", "\\neq"]))
+        self.assertEqual(f(r"minorants of \sqrt{x} on [0,1]")[0], "minorants of $\\sqrt{x}$ on [0,1]")
+        self.assertEqual(f("{Causality} and plain text")[0], "Causality and plain text")
+        self.assertEqual(f("Plain text.")[0], "Plain text.")
+
 
 HUGO_TOML = """[params]
     currentYear = 2026
