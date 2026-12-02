@@ -186,6 +186,60 @@ class SanitizeTest(unittest.TestCase):
         self.assertEqual(out[0]["options"]["arxiv-id"], "2503.19125")
         self.assertEqual(out[0]["options"]["talk-type"], "talk")
 
+    def test_latex_to_text(self):
+        f = sanitize_hotcrp_json.latex_to_text
+        self.assertEqual(f(r"Brand\~{a}o and G\"odel and Jamio\l{}kowski")[0],
+                         "Brandão and Gödel and Jamiołkowski")
+        self.assertEqual(f(r"a \emph{new} ``quantum-inspired'' {\em first} approach")[0],
+                         "a new “quantum-inspired” first approach")
+        self.assertEqual(f(r"Aaronson~\cite{a2018} and \href{https://x.org}{Phys. Rev. A \textbf{49}}")[0],
+                         "Aaronson and Phys. Rev. A 49")
+        self.assertEqual(f(r"rate~20\% and Choi--Jamio")[0], "rate 20% and Choi–Jamio")
+        # maths is left for MathJax; stray maths commands are wrapped in $...$
+        self.assertEqual(f(r"keep $\lambda_{i}$ and \(\vec{v}\) -- and $$a$$")[0],
+                         "keep $\\lambda_{i}$ and \\(\\vec{v}\\) – and $$a$$")
+        self.assertEqual(f(r"NP\not\subseteq BQP and QMA \neq QMA(2)"),
+                         ("NP$\\not\\subseteq$ BQP and QMA $\\neq$ QMA(2)", ["\\not\\subseteq", "\\neq"]))
+        self.assertEqual(f(r"minorants of \sqrt{x} on [0,1]")[0], "minorants of $\\sqrt{x}$ on [0,1]")
+        self.assertEqual(f("{Causality} and plain text")[0], "Causality and plain text")
+        self.assertEqual(f("Plain text.")[0], "Plain text.")
+
+    def test_latex_to_html(self):
+        f = lambda s: sanitize_hotcrp_json.latex_to_text(s, html=True)[0]
+        self.assertEqual(f(r"the \emph{label-symmetric} and {\bf bold} $a<b$ class"),
+                         "the <em>label-symmetric</em> and <strong>bold</strong> $a&lt;b$ class")
+        self.assertEqual(f(r"\href{https://doi.org/10.1/x~y--z}{Phys. Rev. \textbf{49}}"),
+                         '<a href="https://doi.org/10.1/x~y--z" target="_blank" rel="noopener nofollow">'
+                         'Phys. Rev. <strong>49</strong></a>')
+        # everything else is escaped, and only http(s) addresses become links
+        self.assertEqual(f(r"<script>x</script> \href{javascript:alert(1)}{click} A&B"),
+                         "&lt;script&gt;x&lt;/script&gt; click A&amp;B")
+        self.assertNotIn('"onmouseover', f(r'\href{https://a.org/"onmouseover="x}{y}'))
+        self.assertEqual(f("no LaTeX <b> here"), "no LaTeX &lt;b&gt; here")
+        a = '<a href="https://arxiv.org/abs/%s" target="_blank" rel="noopener nofollow">%s</a>'
+        self.assertEqual(f("bounds of [Dupuis, arXiv:2105.05342] and (arXiv: quant-ph/9605043v2)."),
+                         "bounds of [Dupuis, %s] and (%s)." % (
+                             a % ("2105.05342", "arXiv:2105.05342"),
+                             a % ("quant-ph/9605043v2", "arXiv: quant-ph/9605043v2")))
+        self.assertEqual(f("see https://example.org/x_y. Next"),
+                         'see <a href="https://example.org/x_y" target="_blank" rel="noopener nofollow">'
+                         'https://example.org/x_y</a>. Next')
+        # not twice inside \href and \url
+        self.assertEqual(f(r"\href{https://arxiv.org/abs/2105.05342}{arXiv:2105.05342}").count("<a "), 1)
+        self.assertEqual(f(r"\url{https://example.org}").count("<a "), 1)
+
+    def test_abstract_html_field(self):
+        with tempfile.TemporaryDirectory() as d:
+            raw = [{"pid": 1, "title": "T", "abstract": r"An \emph{important} result~\cite{x}."},
+                   {"pid": 2, "title": "U", "abstract": "Nothing special."}]
+            Path(d, "raw.json").write_text(json.dumps(raw))
+            sanitize_hotcrp_json.main([str(Path(d, "raw.json")), "-o", str(Path(d, "out.json")),
+                                       "--latex-to-text"])
+            out = json.loads(Path(d, "out.json").read_text())
+        self.assertEqual(out[0]["abstract"], "An important result.")
+        self.assertEqual(out[0]["abstract_html"], "An <em>important</em> result.")
+        self.assertNotIn("abstract_html", out[1])
+
 
 HUGO_TOML = """[params]
     currentYear = 2026

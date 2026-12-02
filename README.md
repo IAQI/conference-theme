@@ -93,7 +93,7 @@ copy at the same path in its `layouts/`, `assets/` or `i18n/` folder.
 
 | file | written by | content |
 |---|---|---|
-| `data/accepted-papers-YEAR.json` | `sanitize_hotcrp_json.py` | accepted talks: `pid, title, abstract, authors[{first,last,affiliation}], mergedwith?, options{arxiv-id?, talk-type?}` |
+| `data/accepted-papers-YEAR.json` | `sanitize_hotcrp_json.py` | accepted talks: `pid, title, abstract, abstract_html?, authors[{first,last,affiliation}], mergedwith?, options{arxiv-id?, talk-type?}` |
 | `data/posters-YEAR.json` | `sanitize_hotcrp_json.py` | accepted posters, same format |
 | `data/schedule-YEAR.yml` | `generate_schedule.py` | days → slots `{session, time, end?, location?}` |
 | `data/locations-YEAR.yml` | `generate_schedule.py`, then by hand | rooms `{key, label, description?}` |
@@ -138,6 +138,15 @@ plenary / talk (QIP), and `--keep KEY` publishes an extra field. Only the fields
 are published; everything else in the export is dropped. If the export
 contains decisions, `--decision` (or `--all`) is required. Merged submissions (HotCRP tag
 `merge-108-377`) become `mergedwith`.
+
+`--latex-to-text` turns LaTeX text commands in titles and abstracts into
+plain text: `\cite` is removed, accents, ``` ``quotes'' ```, `--` and `~` become
+characters, and maths in `$...$` stays for MathJax (`math = true`, see the
+guide). An abstract with `\emph`/`\textit`, `\textbf`, `\href` or an arXiv reference also gets
+`abstract_html`, which the paper template shows instead: the same text,
+HTML-escaped, with only `<em>`, `<strong>` and links to http(s) addresses added.
+References like `arXiv:2105.05342` and bare http(s) addresses become links too.
+Do not edit `abstract_html` by hand: the template shows it as HTML.
 
 #### If the JSON download fails: CSV exports instead
 
@@ -344,6 +353,7 @@ Optional site parameters (`[params]` in `hugo.toml`):
 | `programScheduleSpeakers` | `true` | show speaker photos on schedule cards |
 | `archiveUrl` | none | where earlier editions are archived (e.g. `https://qcrypt.iaqi.org`), listed in `/llms.txt` |
 | `organizer` | none | `{name, url}` of the organizing body, in the conference's JSON-LD |
+| `math` | `false` | typeset LaTeX in paper titles and abstracts with MathJax (see the guide, "Maths in paper titles and abstracts") |
 | `[params.YEAR.event]` | none | facts of an edition for search engines and AI agents: `name, startDate, endDate, timezone, venue, address, attendanceMode, status, registrationUrl` and `[[params.YEAR.event.deadlines]]` blocks `{label, date}`. See the guide, "Information for AI agents" |
 
 Outputs for AI agents and other programs (output formats defined in this

@@ -29,7 +29,10 @@ conference").
 
 To try changes to this module in a site before publishing them, clone it next
 to the site and run
-`HUGO_MODULE_REPLACEMENTS="github.com/IAQI/conference-theme -> ../conference-theme" hugo server`.
+`HUGO_MODULE_REPLACEMENTS="github.com/IAQI/conference-theme -> $(cd ../conference-theme && pwd)" hugo server`.
+The path must be absolute: Hugo looks for a relative one inside the site.
+Restart `hugo server` after changing the module's layouts; it does not always
+notice them.
 
 ## How a site is organised
 
@@ -185,6 +188,16 @@ legend of the areas appears above the schedule. Example (TQC 2026):
 ```
 
 Use strong colours that are easy to tell apart (the TQC file uses eight).
+
+### Maths in paper titles and abstracts
+
+Titles and abstracts from HotCRP often contain LaTeX (`$\mathbb{F}_3^n$`). With
+`math = true` under `[params]` in `hugo.toml`, MathJax typesets it on the
+accepted-papers lists, session pages and schedule cards (`$...$`, `\(...\)`,
+`$$...$$`, `\[...\]`). Only paper titles and abstracts are processed, so dollar
+amounts in other text stay as they are, and MathJax (from the jsDelivr CDN) is
+only loaded on pages where one of them contains maths. A literal dollar sign
+in a title or abstract is written `\$`.
 
 ## A new year
 
