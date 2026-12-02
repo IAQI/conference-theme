@@ -10,7 +10,10 @@
        kind         - "talk" (default) or "poster"
 
      Links shown when the data exists:
-       abstract            record field "abstract"
+       abstract            record field "abstract", or "abstract_html" when present:
+                           HTML written by sanitize_hotcrp_json.py --latex-to-text,
+                           which escapes all text and only adds <em>, <strong> and
+                           http(s) links; it is shown as HTML, so never edit it by hand
        arXiv               record options."arxiv-id" (string or list)
        extended abstract   content/YEAR/extended_abstracts/<pid>_ext_abst.pdf
        proceedings         data/proceedings-YEAR.yml  (pid -> DOI)
@@ -36,7 +39,7 @@
 	<div class="paper-abstract">
 		<a style="color:#4c9cde;cursor:pointer" onclick="var a=document.getElementById('abstract-{{ $pid }}'); a.style.display = (a.style.display === 'none') ? 'block' : 'none'; return false">[abstract]</a>
 		<div class="paper-abstract-full" id="abstract-{{ $pid }}" style="display:none">
-			<b>Abstract:</b> {{ .abstract }}
+			<b>Abstract:</b> {{ with .abstract_html }}{{ . | safeHTML }}{{ else }}{{ .abstract }}{{ end }}
 		</div>
 	</div>
 	{{ end }}

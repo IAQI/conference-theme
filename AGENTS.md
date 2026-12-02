@@ -32,7 +32,7 @@ Read before making changes:
 python3 -m unittest discover tests        # from the repository root
 # preview a change in a site (sites cloned next to this repository):
 cd ../qcrypt-website
-HUGO_MODULE_REPLACEMENTS="github.com/IAQI/conference-theme -> ../conference-theme" hugo server
+HUGO_MODULE_REPLACEMENTS="github.com/IAQI/conference-theme -> $(cd ../conference-theme && pwd)" hugo server
 ```
 
 ## Rules
@@ -46,7 +46,7 @@ HUGO_MODULE_REPLACEMENTS="github.com/IAQI/conference-theme -> ../conference-them
 2. **Check all three sites.** Before opening a pull request, build each site
    against your local module, without and with drafts:
    ```bash
-   HUGO_MODULE_REPLACEMENTS="github.com/IAQI/conference-theme -> ../conference-theme" hugo --gc -d /tmp/<site>-new
+   HUGO_MODULE_REPLACEMENTS="github.com/IAQI/conference-theme -> $(cd ../conference-theme && pwd)" hugo --gc -d /tmp/<site>-new
    ```
    If the change is not meant to be visible, compare the HTML with a build
    against the pinned version. TQC and QIP override some styles and layouts:

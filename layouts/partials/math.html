@@ -1,0 +1,61 @@
+{{/* LaTeX in paper titles and abstracts ($...$, \(...\), $$...$$, \[...\]),
+     typeset with MathJax. Switched on with `math = true` under [params] in
+     hugo.toml. Only paper titles and abstracts are processed, so dollar
+     amounts elsewhere on a page stay as they are, and MathJax is only
+     downloaded when one of them contains maths. Write \$ for a literal dollar
+     sign in a title or abstract. */ -}}
+{{- if site.Params.math }}
+<script>
+(function () {
+  var selector = ".paper-title, .paper-abstract-full";
+  var elements = Array.prototype.filter.call(document.querySelectorAll(selector), function (e) {
+    return /\$|\\\(|\\\[/.test(e.textContent);
+  });
+  if (!elements.length) return;
+  window.MathJax = {
+    // Titles and abstracts are written by authors: the safe extension allows
+    // only http(s) links in \href and no classes, ids or styles from \class,
+    // \cssId or \style.
+    loader: { load: ["ui/safe"] },
+    options: {
+      safeOptions: {
+        allow: { URLs: "safe", classes: "none", cssIDs: "none", styles: "none" },
+        safeProtocols: { http: true, https: true, file: false, javascript: false, data: false }
+      }
+    },
+    tex: {
+      inlineMath: [["$", "$"], ["\\(", "\\)"]],
+      displayMath: [["$$", "$$"], ["\\[", "\\]"]],
+      // Shorthands that authors define in their own preambles and use in
+      // abstracts. Macros only used in one paper are better replaced in the
+      // data (hotcrp_csv_to_json.py --corrections, "replace").
+      macros: {
+        eps: "\\varepsilon",
+        poly: "\\mathrm{poly}", polylog: "\\mathrm{polylog}", negl: "\\mathrm{negl}",
+        Tr: "\\operatorname{Tr}", tr: "\\operatorname{tr}", sgn: "\\operatorname{sgn}",
+        vol: "\\operatorname{vol}", opt: "\\mathrm{OPT}", GL: "\\mathrm{GL}",
+        R: "\\mathbb{R}", C: "\\mathbb{C}", N: "\\mathbb{N}", Z: "\\mathbb{Z}",
+        Q: "\\mathbb{Q}", F: "\\mathbb{F}", E: "\\mathbb{E}",
+        inner: ["\\langle #1, #2 \\rangle", 2],
+        llbracket: "[\\![", rrbracket: "]\\!]",
+        secp: "\\lambda",
+        P: "\\mathsf{P}", NP: "\\mathsf{NP}", BPP: "\\mathsf{BPP}", BQP: "\\mathsf{BQP}",
+        MA: "\\mathsf{MA}", QMA: "\\mathsf{QMA}", QCMA: "\\mathsf{QCMA}",
+        PSPACE: "\\mathsf{PSPACE}", qpoly: "\\mathsf{qpoly}"
+      }
+    },
+    startup: {
+      typeset: false,
+      ready: function () {
+        MathJax.startup.defaultReady();
+        MathJax.typesetPromise(elements);
+      }
+    }
+  };
+  var script = document.createElement("script");
+  script.src = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js";
+  script.async = true;
+  document.head.appendChild(script);
+})();
+</script>
+{{- end -}}
