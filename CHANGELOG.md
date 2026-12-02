@@ -19,6 +19,10 @@ Fixes only: next patch version. New features: next minor version.
 
 ## Unreleased
 
+## v0.2.0 (2026-12-03)
+
+Sites need no changes: the new features are optional.
+
 - LaTeX in paper titles and abstracts (#25), optional:
   - `math = true` under `[params]` typesets `$...$`, `\(...\)`, `$$...$$` and
     `\[...\]` with MathJax, in paper titles and abstracts only. MathJax is

@@ -41,7 +41,7 @@ images and the IAQI maroon), which you replace with your own.
    new repository, delete the `replacements = ...` line in its `hugo.toml`,
    then run
    ```sh
-   go get github.com/IAQI/conference-theme@v0.1.0   # or a later release
+   go get github.com/IAQI/conference-theme@v0.2.0   # or a later release
    npm install
    hugo server
    ```
