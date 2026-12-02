@@ -42,8 +42,11 @@ Inputs (download them with hotcrp_export_csv.js, see README.md):
 --corrections  JSON with fixes for errors in HotCRP, keyed by paper id:
                  {"25":   {"title": "Corrected title"},
                   "949":  {"authors": {"0": {"first": "Gilad", "last": "Gour"}}},
-                  "1471": {"authors": {"*": {"affiliation": "IonQ Inc."}}}}
+                  "1471": {"authors": {"*": {"affiliation": "IonQ Inc."}}},
+                  "1155": {"replace": {"\\new ": "\\neq "}}}
                Author keys are 0-based positions, or "*" for every author.
+               "replace" replaces text in the title and abstract, e.g. a
+               macro from the authors' own preamble that MathJax does not know.
 """
 import argparse
 import csv
@@ -191,6 +194,13 @@ def apply_corrections(papers, path, say):
                     targets = p["authors"] if pos == "*" else [p["authors"][int(pos)]]
                     for a in targets:
                         a.update(changes)
+            elif field == "replace":
+                for old, new in value.items():
+                    found = [k for k in ("title", "abstract") if old in p[k]]
+                    if not found:
+                        say(f"#{pid}: {old!r} not found in title or abstract")
+                    for k in found:
+                        p[k] = p[k].replace(old, new)
             else:
                 p[field] = value
         say(f"corrected #{pid}: {', '.join(fix)}")

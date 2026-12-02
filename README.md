@@ -182,7 +182,10 @@ still worked, and `hotcrp_csv_to_json.py` turns them into the same JSON
    into the corrections file rather than editing the output, so that a fresh
    export can be rebuilt:
    `{"25": {"title": "…"}, "949": {"authors": {"0": {"first": "Gilad", "last": "Gour"}}}, "1471": {"authors": {"*": {"affiliation": "IonQ Inc."}}}}`
-   (author positions start at 0, `*` is every author).
+   (author positions start at 0, `*` is every author). `{"1155": {"replace": {"\\new ": "\\neq "}}}`
+   replaces text in the title and abstract, e.g. a macro from the authors' own
+   preamble that MathJax does not know (common ones are defined in
+   `layouts/partials/math.html`).
 4. **Sanitize** the result with `sanitize_hotcrp_json.py` as above.
 
 The pages `{{< papers-accepted year=2027 >}}{{< /papers-accepted >}}` and
