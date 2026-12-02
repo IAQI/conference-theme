@@ -186,6 +186,16 @@ legend of the areas appears above the schedule. Example (TQC 2026):
 
 Use strong colours that are easy to tell apart (the TQC file uses eight).
 
+### Maths in paper titles and abstracts
+
+Titles and abstracts from HotCRP often contain LaTeX (`$\mathbb{F}_3^n$`). With
+`math = true` under `[params]` in `hugo.toml`, MathJax typesets it on the
+accepted-papers lists, session pages and schedule cards (`$...$`, `\(...\)`,
+`$$...$$`, `\[...\]`). Only paper titles and abstracts are processed, so dollar
+amounts in other text stay as they are, and MathJax (from the jsDelivr CDN) is
+only loaded on pages where one of them contains maths. A literal dollar sign
+in a title or abstract is written `\$`.
+
 ## A new year
 
 1. **Design:** a logo, a background image for the home page, a banner for the

@@ -41,6 +41,7 @@
 {{ end }}
 
 {{ partial "js.html" . }}{{ partialCached "placeholders.html" . }}
+{{ partial "math.html" . }}
 
 {{ block "scripts" . }}
   {{ printf "<!-- No extra scripts -->" | safeHTML }}

@@ -1,0 +1,34 @@
+{{/* LaTeX in paper titles and abstracts ($...$, \(...\), $$...$$, \[...\]),
+     typeset with MathJax. Switched on with `math = true` under [params] in
+     hugo.toml. Only paper titles and abstracts are processed, so dollar
+     amounts elsewhere on a page stay as they are, and MathJax is only
+     downloaded when one of them contains maths. Write \$ for a literal dollar
+     sign in a title or abstract. */}}
+{{ if site.Params.math }}
+<script>
+(function () {
+  var selector = ".paper-title, .paper-abstract-full";
+  var elements = Array.prototype.filter.call(document.querySelectorAll(selector), function (e) {
+    return /\$|\\\(|\\\[/.test(e.textContent);
+  });
+  if (!elements.length) return;
+  window.MathJax = {
+    tex: {
+      inlineMath: [["$", "$"], ["\\(", "\\)"]],
+      displayMath: [["$$", "$$"], ["\\[", "\\]"]]
+    },
+    startup: {
+      typeset: false,
+      ready: function () {
+        MathJax.startup.defaultReady();
+        MathJax.typesetPromise(elements);
+      }
+    }
+  };
+  var script = document.createElement("script");
+  script.src = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js";
+  script.async = true;
+  document.head.appendChild(script);
+})();
+</script>
+{{ end }}
