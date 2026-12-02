@@ -93,7 +93,7 @@ copy at the same path in its `layouts/`, `assets/` or `i18n/` folder.
 
 | file | written by | content |
 |---|---|---|
-| `data/accepted-papers-YEAR.json` | `sanitize_hotcrp_json.py` | accepted talks: `pid, title, abstract, authors[{first,last,affiliation}], mergedwith?, options{arxiv-id?, talk-type?}` |
+| `data/accepted-papers-YEAR.json` | `sanitize_hotcrp_json.py` | accepted talks: `pid, title, abstract, abstract_html?, authors[{first,last,affiliation}], mergedwith?, options{arxiv-id?, talk-type?}` |
 | `data/posters-YEAR.json` | `sanitize_hotcrp_json.py` | accepted posters, same format |
 | `data/schedule-YEAR.yml` | `generate_schedule.py` | days → slots `{session, time, end?, location?}` |
 | `data/locations-YEAR.yml` | `generate_schedule.py`, then by hand | rooms `{key, label, description?}` |
@@ -138,6 +138,14 @@ plenary / talk (QIP), and `--keep KEY` publishes an extra field. Only the fields
 are published; everything else in the export is dropped. If the export
 contains decisions, `--decision` (or `--all`) is required. Merged submissions (HotCRP tag
 `merge-108-377`) become `mergedwith`.
+
+`--latex-to-text` turns LaTeX text commands in titles and abstracts into
+plain text: `\cite` is removed, accents, ``` ``quotes'' ```, `--` and `~` become
+characters, and maths in `$...$` stays for MathJax (`math = true`, see the
+guide). An abstract with `\emph`/`\textit`, `\textbf` or `\href` also gets
+`abstract_html`, which the paper template shows instead: the same text,
+HTML-escaped, with only `<em>`, `<strong>` and links to http(s) addresses added.
+Do not edit `abstract_html` by hand: the template shows it as HTML.
 
 The pages `{{< papers-accepted year=2027 >}}{{< /papers-accepted >}}` and
 `{{< posters-accepted year=2027 >}}{{< /posters-accepted >}}` show the lists right away.

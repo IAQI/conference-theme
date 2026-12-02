@@ -204,6 +204,31 @@ class SanitizeTest(unittest.TestCase):
         self.assertEqual(f("{Causality} and plain text")[0], "Causality and plain text")
         self.assertEqual(f("Plain text.")[0], "Plain text.")
 
+    def test_latex_to_html(self):
+        f = lambda s: sanitize_hotcrp_json.latex_to_text(s, html=True)[0]
+        self.assertEqual(f(r"the \emph{label-symmetric} and {\bf bold} $a<b$ class"),
+                         "the <em>label-symmetric</em> and <strong>bold</strong> $a&lt;b$ class")
+        self.assertEqual(f(r"\href{https://doi.org/10.1/x~y--z}{Phys. Rev. \textbf{49}}"),
+                         '<a href="https://doi.org/10.1/x~y--z" target="_blank" rel="noopener nofollow">'
+                         'Phys. Rev. <strong>49</strong></a>')
+        # everything else is escaped, and only http(s) addresses become links
+        self.assertEqual(f(r"<script>x</script> \href{javascript:alert(1)}{click} A&B"),
+                         "&lt;script&gt;x&lt;/script&gt; click A&amp;B")
+        self.assertNotIn('"onmouseover', f(r'\href{https://a.org/"onmouseover="x}{y}'))
+        self.assertEqual(f("no LaTeX <b> here"), "no LaTeX &lt;b&gt; here")
+
+    def test_abstract_html_field(self):
+        with tempfile.TemporaryDirectory() as d:
+            raw = [{"pid": 1, "title": "T", "abstract": r"An \emph{important} result~\cite{x}."},
+                   {"pid": 2, "title": "U", "abstract": "Nothing special."}]
+            Path(d, "raw.json").write_text(json.dumps(raw))
+            sanitize_hotcrp_json.main([str(Path(d, "raw.json")), "-o", str(Path(d, "out.json")),
+                                       "--latex-to-text"])
+            out = json.loads(Path(d, "out.json").read_text())
+        self.assertEqual(out[0]["abstract"], "An important result.")
+        self.assertEqual(out[0]["abstract_html"], "An <em>important</em> result.")
+        self.assertNotIn("abstract_html", out[1])
+
 
 HUGO_TOML = """[params]
     currentYear = 2026
