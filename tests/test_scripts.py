@@ -216,6 +216,17 @@ class SanitizeTest(unittest.TestCase):
                          "&lt;script&gt;x&lt;/script&gt; click A&amp;B")
         self.assertNotIn('"onmouseover', f(r'\href{https://a.org/"onmouseover="x}{y}'))
         self.assertEqual(f("no LaTeX <b> here"), "no LaTeX &lt;b&gt; here")
+        a = '<a href="https://arxiv.org/abs/%s" target="_blank" rel="noopener nofollow">%s</a>'
+        self.assertEqual(f("bounds of [Dupuis, arXiv:2105.05342] and (arXiv: quant-ph/9605043v2)."),
+                         "bounds of [Dupuis, %s] and (%s)." % (
+                             a % ("2105.05342", "arXiv:2105.05342"),
+                             a % ("quant-ph/9605043v2", "arXiv: quant-ph/9605043v2")))
+        self.assertEqual(f("see https://example.org/x_y. Next"),
+                         'see <a href="https://example.org/x_y" target="_blank" rel="noopener nofollow">'
+                         'https://example.org/x_y</a>. Next')
+        # not twice inside \href and \url
+        self.assertEqual(f(r"\href{https://arxiv.org/abs/2105.05342}{arXiv:2105.05342}").count("<a "), 1)
+        self.assertEqual(f(r"\url{https://example.org}").count("<a "), 1)
 
     def test_abstract_html_field(self):
         with tempfile.TemporaryDirectory() as d:

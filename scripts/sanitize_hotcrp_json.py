@@ -23,7 +23,8 @@ What it does, per submission:
     plain text (\\emph, \\cite, \\href, accents, ``quotes'', --, ~); maths in
     $...$ stays for MathJax (params.math). An abstract with emphasis or links
     also gets "abstract_html": the same text, HTML-escaped, with only <em>,
-    <strong> and http(s) <a> tags added; the paper template shows it;
+    <strong> and http(s) <a> tags added (also for arXiv:2105.05342 references
+    and bare addresses); the paper template shows it;
   * keeps only the public fields listed in PUBLIC_FIELDS / PUBLIC_AUTHOR_FIELDS
     (title, abstract, author names and affiliations, topics, ...); everything
     else is dropped, unless kept with --keep (see --list-kept-fields).
@@ -91,6 +92,10 @@ LETTERS = {"l": "ł", "L": "Ł", "o": "ø", "O": "Ø", "ss": "ß", "aa": "å", "
            "ae": "æ", "AE": "Æ", "oe": "œ", "OE": "Œ", "i": "ı", "dots": "…", "ldots": "…"}
 TEXT_COMMANDS = ("emph", "textit", "textbf", "textsf", "texttt", "textrm", "textsc", "textup",
                  "textsl", "textnormal", "underline", "mbox")
+# with html=True these become links (not inside \href{...}{...} or \url{...})
+ARXIV_REF = re.compile(r"(?<![{/\w])arXiv\s*:\s*(\d{4}\.\d{4,5}(?:v\d+)?|[a-z-]+(?:\.[A-Z]{2})?/\d{7}(?:v\d+)?)",
+                       re.I)
+BARE_URL = re.compile(r"(?<![{/\w\"])https?://[^\s<>\"{}\\]+?(?=[.,;:!?)\]]*(?:\s|$|[<{}\\]))")
 # with html=True these become tags; otherwise their text is kept
 HTML_TAGS = {"emph": "em", "textit": "em", "textsl": "em", "em": "em", "it": "em", "sl": "em",
              "itshape": "em", "textbf": "strong", "bf": "strong", "bfseries": "strong"}
@@ -109,7 +114,7 @@ def latex_to_text(s, html=False):
     Returns (text, list of wrapped commands)."""
     if not isinstance(s, str):
         return s, []
-    if not re.search(r"[\\~`{}]|--|''", s):
+    if not re.search(r"[\\~`{}]|--|''", s) and not (html and (ARXIV_REF.search(s) or BARE_URL.search(s))):
         return (escape_html(s) if html else s), []
     parts = MATH.split(s)
     if html:
@@ -133,6 +138,9 @@ def latex_to_text(s, html=False):
 
     for i in range(0, len(parts), 2):           # even parts are text, odd parts maths
         t = parts[i]
+        if html:                                # arXiv:2401.12345 and bare addresses
+            t = ARXIV_REF.sub(lambda m: link("https://arxiv.org/abs/" + m.group(1), m.group(0)), t)
+            t = BARE_URL.sub(lambda m: link(m.group(0), m.group(0)), t)
         t = re.sub(r"\s*~?\\cite[tp]?\*?(\[[^\]]*\])?\{[^}]*\}", "", t)
         for _ in range(3):                      # nested formatting and links, innermost first
             t = re.sub(r"\\href\{([^{}]*)\}\{([^{}]*)\}", lambda m: link(m.group(1), m.group(2)), t)

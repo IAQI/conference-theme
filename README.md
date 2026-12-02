@@ -142,9 +142,10 @@ contains decisions, `--decision` (or `--all`) is required. Merged submissions (H
 `--latex-to-text` turns LaTeX text commands in titles and abstracts into
 plain text: `\cite` is removed, accents, ``` ``quotes'' ```, `--` and `~` become
 characters, and maths in `$...$` stays for MathJax (`math = true`, see the
-guide). An abstract with `\emph`/`\textit`, `\textbf` or `\href` also gets
+guide). An abstract with `\emph`/`\textit`, `\textbf`, `\href` or an arXiv reference also gets
 `abstract_html`, which the paper template shows instead: the same text,
 HTML-escaped, with only `<em>`, `<strong>` and links to http(s) addresses added.
+References like `arXiv:2105.05342` and bare http(s) addresses become links too.
 Do not edit `abstract_html` by hand: the template shows it as HTML.
 
 The pages `{{< papers-accepted year=2027 >}}{{< /papers-accepted >}}` and
