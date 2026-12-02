@@ -3,8 +3,8 @@
      hugo.toml. Only paper titles and abstracts are processed, so dollar
      amounts elsewhere on a page stay as they are, and MathJax is only
      downloaded when one of them contains maths. Write \$ for a literal dollar
-     sign in a title or abstract. */}}
-{{ if site.Params.math }}
+     sign in a title or abstract. */ -}}
+{{- if site.Params.math }}
 <script>
 (function () {
   var selector = ".paper-title, .paper-abstract-full";
@@ -58,4 +58,4 @@
   document.head.appendChild(script);
 })();
 </script>
-{{ end }}
+{{- end -}}
