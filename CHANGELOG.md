@@ -19,6 +19,31 @@ Fixes only: next patch version. New features: next minor version.
 
 ## Unreleased
 
+- LaTeX in paper titles and abstracts (#25), optional:
+  - `math = true` under `[params]` typesets `$...$`, `\(...\)`, `$$...$$` and
+    `\[...\]` with MathJax, in paper titles and abstracts only. MathJax is
+    loaded only on pages where one of them contains maths. Common shorthands
+    from authors' preambles (`\eps`, `\poly`, `\Tr`, `\R`, complexity
+    classes, ...) are defined. Without `math`, pages are unchanged.
+  - `sanitize_hotcrp_json.py --latex-to-text` turns LaTeX text commands
+    (`\emph`, `\cite`, accents, quotes) into plain text. Abstracts with
+    emphasis, `\href` or arXiv references also get `abstract_html` (escaped
+    text with only `<em>`, `<strong>` and http(s) links), which `paper.html`
+    shows instead of the plain abstract.
+- HotCRP CSV exports as a fallback when HotCRP's JSON download fails (#24):
+  `scripts/hotcrp_export_csv.js` downloads the CSVs from a logged-in browser,
+  `scripts/hotcrp_csv_to_json.py` turns them into the JSON that
+  `sanitize_hotcrp_json.py` reads, checks it against the chairs' list of
+  accepted talks and applies corrections. See the README, "If the JSON
+  download fails".
+- Home page: no overlapping text on narrow screens (#22). The hero (`.jumbo`)
+  grows with its content, and `home-info` puts the text above the figures
+  below `xl`. Sites with their own `_jumbo.scss` or `_home.scss` (QIP, TQC)
+  only get the parts they don't override.
+- `scripts/archive_year.py` and `scripts/archive_discovery.py` for the static
+  archives of past years, and a guide section "Archiving a year" (#20).
+- Docs: the module replacement for local development needs an absolute path
+  (`-> $(cd ../conference-theme && pwd)`).
 - The changelog is now kept up to date by every pull request; a GitHub check
   reminds contributors (see above).
 
