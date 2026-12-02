@@ -29,7 +29,10 @@ conference").
 
 To try changes to this module in a site before publishing them, clone it next
 to the site and run
-`HUGO_MODULE_REPLACEMENTS="github.com/IAQI/conference-theme -> ../conference-theme" hugo server`.
+`HUGO_MODULE_REPLACEMENTS="github.com/IAQI/conference-theme -> $(cd ../conference-theme && pwd)" hugo server`.
+The path must be absolute: Hugo looks for a relative one inside the site.
+Restart `hugo server` after changing the module's layouts; it does not always
+notice them.
 
 ## How a site is organised
 
