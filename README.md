@@ -65,7 +65,7 @@ Parts that only work for the IAQI conferences: `scripts/quantumdb_presenters.py`
 (QuantumDB has only QIP, QCrypt and TQC), the title clean-up in
 `scripts/fetch_videos.py` (QCrypt/TQC/QIP video titles), and the stand-in
 colour that `scripts/new_year.py` puts into a new year. The HotCRP pipeline
-(`sanitize_hotcrp_json.py`, `generate_schedule.py`, `mark_presenters.py`)
+(`sanitize_hotcrp_json.py`, `hotcrp_csv_to_json.py`, `generate_schedule.py`, `mark_presenters.py`)
 works for any conference that uses HotCRP.
 
 ## Contents
@@ -138,6 +138,55 @@ plenary / talk (QIP), and `--keep KEY` publishes an extra field. Only the fields
 are published; everything else in the export is dropped. If the export
 contains decisions, `--decision` (or `--all`) is required. Merged submissions (HotCRP tag
 `merge-108-377`) become `mergedwith`.
+
+#### If the JSON download fails: CSV exports instead
+
+HotCRP's JSON download can fail on the server. For QIP 2027, Download → JSON
+and the API (`/api/paper`) gave HTTP 500 for every paper. The CSV downloads
+still worked, and `hotcrp_csv_to_json.py` turns them into the same JSON
+(standard library only):
+
+1. **Download.** Log in to HotCRP, open the conference's search page, open the
+   browser's developer console and paste `scripts/hotcrp_export_csv.js` (an AI
+   assistant with access to your browser can run it too). It only reads from
+   HotCRP. It downloads `<conference>-papers.csv` (title, decision, abstract,
+   topics, tags, arXiv field) and `<conference>-authors.csv` (names,
+   affiliations, e-mail addresses) of the accepted papers. Let Chrome download
+   multiple files if it asks, and move both files into `private_data/`. If the
+   arXiv field of the submission form has another name, change `EXTRA_FIELDS`
+   at the top of the snippet.
+2. **Conflicts.** Papers where you have a conflict are missing from
+   "Accepted", because HotCRP hides their decision from you ("Unspecified").
+   Ask a chair without conflicts to run the export, or find their ids with a
+   title search and list them in `EXTRA_IDS`; `--check-list` then takes their
+   decision from the chairs' list.
+3. **Build and check** against the chairs' list of accepted talks, applying
+   corrections:
+
+   ```sh
+   python3 ../conference-theme/scripts/hotcrp_csv_to_json.py \
+       --papers private_data/qip2027-papers.csv --authors private_data/qip2027-authors.csv \
+       --check-list private_data/accepted-talks.md \
+       --corrections private_data/qip2027-corrections.json \
+       -o private_data/qip2027-accepted.json
+   ```
+
+   The list is Markdown: per talk a numbered `**title**` line followed by an
+   authors line, `**N merged submissions**` followed by a `**title**` and
+   authors line per paper for merged talks, and plenary talks under a heading
+   that contains "plenary". The script reports papers missing on either side,
+   differing author lists, plenary or merge mismatches, authors without
+   affiliation, names in capitals, missing arXiv links and stray braces in
+   titles. Merged talks in the list become `merge-<pid>-<pid>` tags, since
+   HotCRP's own merge tags are often missing. Put fixes for errors in HotCRP
+   into the corrections file rather than editing the output, so that a fresh
+   export can be rebuilt:
+   `{"25": {"title": "…"}, "949": {"authors": {"0": {"first": "Gilad", "last": "Gour"}}}, "1471": {"authors": {"*": {"affiliation": "IonQ Inc."}}}}`
+   (author positions start at 0, `*` is every author). `{"1155": {"replace": {"\\new ": "\\neq "}}}`
+   replaces text in the title and abstract, e.g. a macro from the authors' own
+   preamble that MathJax does not know (common ones are defined in
+   `layouts/partials/math.html`).
+4. **Sanitize** the result with `sanitize_hotcrp_json.py` as above.
 
 The pages `{{< papers-accepted year=2027 >}}{{< /papers-accepted >}}` and
 `{{< posters-accepted year=2027 >}}{{< /posters-accepted >}}` show the lists right away.
