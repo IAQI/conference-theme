@@ -13,6 +13,16 @@
   });
   if (!elements.length) return;
   window.MathJax = {
+    // Titles and abstracts are written by authors: the safe extension allows
+    // only http(s) links in \href and no classes, ids or styles from \class,
+    // \cssId or \style.
+    loader: { load: ["ui/safe"] },
+    options: {
+      safeOptions: {
+        allow: { URLs: "safe", classes: "none", cssIDs: "none", styles: "none" },
+        safeProtocols: { http: true, https: true, file: false, javascript: false, data: false }
+      }
+    },
     tex: {
       inlineMath: [["$", "$"], ["\\(", "\\)"]],
       displayMath: [["$$", "$$"], ["\\[", "\\]"]]
