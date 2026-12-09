@@ -111,6 +111,20 @@ menu:
         weight: 10
 ```
 
+A menu item can also link to another site; define it in `hugo.toml` with
+`url`, and add `newTab = true` under its `params` to open it in a new tab (as
+the footer's `newTab` does):
+
+```toml
+[[menu.2027]]
+  name = "Charter"
+  parent = "about"
+  weight = 10
+  url = "https://example.org/charter"
+  [menu.2027.params]
+    newTab = true
+```
+
 Mind that `parent: #program` is a YAML comment, not a parent. The schedule
 page puts itself at the top level (no parent, weight 25); the header also lists
 it first under Program.
