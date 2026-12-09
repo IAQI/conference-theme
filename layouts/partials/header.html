@@ -58,7 +58,7 @@
 					{{ with .Page }}{{ if and $schedule (eq . $schedule) }}{{ $isSchedule = true }}{{ end }}{{ end }}
 					{{ if not $isSchedule }}
 					<li class="{{ if $currentPage.IsMenuCurrent $currentYear . }}active{{ end }}">
-						<a href="{{ .URL | relLangURL }}">{{ .Name }}</a>
+						<a href="{{ .URL | relLangURL }}"{{ if .Params.newTab }} target="_blank" rel="noopener"{{ end }}>{{ .Name }}</a>
 					</li>
 					{{ end }}
 					{{ end }}
@@ -66,7 +66,7 @@
 				</li>
 			{{ else }}
 			<li class="{{ if $currentPage.IsMenuCurrent $currentYear . }}active{{ end }}">
-				<a href="{{ .URL | relLangURL }}">{{ .Name }}</a>
+				<a href="{{ .URL | relLangURL }}"{{ if .Params.newTab }} target="_blank" rel="noopener"{{ end }}>{{ .Name }}</a>
 			</li>
 			{{ end }}
 		{{ end }}

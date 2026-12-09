@@ -19,6 +19,10 @@ Fixes only: next patch version. New features: next minor version.
 
 ## Unreleased
 
+- Menu items can open in a new tab: `newTab = true` under `[menu.<year>.params]`
+  in `hugo.toml`, for links to other sites (optional; nothing changes without
+  it) (#27).
+
 ## v0.2.0 (2026-12-03)
 
 Sites need no changes: the new features are optional.
