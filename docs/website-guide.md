@@ -73,7 +73,7 @@ The most used ones:
 | `partners` | the sponsors of the year |
 | `speakers`, `teams` | the speakers and the committees |
 | `button-link` | a button: `label=`, `url=`, `icon=` |
-| `papers-accepted`, `posters-accepted` | the accepted papers and posters (see the README) |
+| `papers-accepted`, `posters-accepted` | the accepted papers and posters (see the README); `posters-accepted by-session="true"` groups the posters by poster session |
 | `code-of-conduct` | a standard code of conduct: `{{< code-of-conduct name="IAQI Example Conference" />}}`; a site can also keep its own text |
 
 The original theme's documentation of these blocks is in [theme-reference.md](theme-reference.md).
@@ -158,7 +158,8 @@ and `partners`.
 ### Sessions and schedule
 
 Session pages are in `content/<year>/sessions/` (`type: sessions`, `year`,
-`format`, optional `chair`, `papers` (paper ids), `speakers`, `tags`). The
+`format`, optional `chair`, `papers` (paper ids), `posters` (poster ids, for
+poster sessions), `speakers`, `tags`). The
 schedule page lists them by day and time from `data/schedule-<year>.yml`.
 Both are best produced from the program spreadsheet with `generate_schedule.py`;
 the [README](../README.md) describes the whole pipeline from the accepted papers

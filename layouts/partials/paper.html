@@ -1,12 +1,14 @@
 {{/* Full paper entry, used on the accepted papers / posters lists and on
-     session pages. Everything is keyed by the HotCRP paper id (pid).
+     session pages. Everything is keyed by the HotCRP paper id (pid). Talks
+     and posters are kept apart, so a poster may have the same id as a talk
+     (e.g. from a separate poster-only HotCRP).
 
      Expects a dict with:
        paper        - the accepted-paper record (sanitized HotCRP JSON)
        currentYear  - the conference year
        presenters   - emphasise the presenting author(s) (default true)
-       showSession  - link to the session where it is presented (default true;
-                      session pages pass false)
+       showSession  - link to the session(s) where it is presented (default
+                      true; session pages pass false)
        kind         - "talk" (default) or "poster"
 
      Links shown when the data exists:
@@ -15,12 +17,17 @@
                            which escapes all text and only adds <em>, <strong> and
                            http(s) links; it is shown as HTML, so never edit it by hand
        arXiv               record options."arxiv-id" (string or list)
+       presenters          data/presenters-YEAR.yml (program/presenters.html)
+     talks only:
        extended abstract   content/YEAR/extended_abstracts/<pid>_ext_abst.pdf
        proceedings         data/proceedings-YEAR.yml  (pid -> DOI)
        YouTube             data/videos-YEAR.yml (or legacy youtube-YEAR.json)
        slides              content/YEAR/sessions/slides/<pid>.pdf
-       poster PDF          content/YEAR/posters/<pid>.pdf
        session             data/schedule-YEAR.yml + session pages' papers: lists
+     posters only:
+       poster PDF          content/YEAR/posters/<pid>.pdf
+       sessions            data/schedule-YEAR.yml + session pages' posters: lists
+                           (a poster may be shown in several sessions)
 */}}
 {{ $year := string .currentYear }}
 {{ $presenters := ne .presenters false }}
@@ -33,7 +40,7 @@
 <div class="paper-single" id="paper-{{ $pid }}">
 	<div class="paper-title">{{ .title }}</div>
 
-	{{ partial "paper-authors.html" (dict "paper" . "currentYear" $year "affiliations" true "presenters" $presenters) }}
+	{{ partial "paper-authors.html" (dict "paper" . "currentYear" $year "affiliations" true "presenters" $presenters "kind" $kind) }}
 
 	{{ if .abstract }}
 	<div class="paper-abstract">
@@ -52,34 +59,7 @@
 	</div>
 	{{ end }}
 
-	{{ $extAbstFile := printf "%d_ext_abst.pdf" $pid }}
-	{{ if fileExists (printf "/content/%s/extended_abstracts/%s" $year $extAbstFile) }}
-	<div class="paper-extended-abstract">
-		<a href="/{{ $year }}/extended_abstracts/{{ $extAbstFile }}" target="_blank">[extended abstract]</a>
-	</div>
-	{{ end }}
-
-	{{ $proceedings := index hugo.Data (printf "proceedings-%s" $year) | default dict }}
-	{{ with index $proceedings (printf "%d" $pid) }}
-	<div class="paper-proceedings">
-		<a href="https://doi.org/{{ . }}" target="_blank">[proceedings]</a>
-	</div>
-	{{ end }}
-
 	{{ $index := partialCached "program/session-index.html" $year $year }}
-	{{ $where := index $index (printf "%d" $pid) }}
-	{{ $video := partial "program/video.html" (dict "year" $year "pid" $pid) }}
-	{{ if and (not $video.id) $where (eq (len ($where.page.Params.papers | default slice)) 1) }}
-		{{/* a talk recorded as its (one-paper) session, e.g. merged papers */}}
-		{{ $video = partial "program/video.html" (dict "year" $year "session" $where.key) }}
-	{{ end }}
-	{{ with $video }}
-	{{ if .id }}
-	<div class="paper-youtubeid">
-		<a href="https://youtu.be/{{ .id }}{{ with .start }}?t={{ . }}{{ end }}" target="_blank">[YouTube{{ with .presenter }}, presented by {{ . }}{{ end }}]</a>
-	</div>
-	{{ end }}
-	{{ end }}
 
 	{{ if eq $kind "poster" }}
 		{{ $posterFile := printf "%d.pdf" $pid }}
@@ -88,19 +68,56 @@
 			<a href="/{{ $year }}/posters/{{ $posterFile }}" target="_blank">[poster PDF]</a>
 		</div>
 		{{ end }}
+
+		{{ if $showSession }}
+			{{ range index $index (printf "poster-%d" $pid) }}
+			<div class="paper-session">
+				<a href="{{ .page.RelPermalink }}#paper-{{ $pid }}">[{{ dateFormat "Mon 2 Jan" .day }}, {{ .time }}: {{ .page.Title }}]</a>
+			</div>
+			{{ end }}
+		{{ end }}
 	{{ else }}
+		{{/* talk-only: posters have their own ids, which may equal a talk's */}}
+		{{ $extAbstFile := printf "%d_ext_abst.pdf" $pid }}
+		{{ if fileExists (printf "/content/%s/extended_abstracts/%s" $year $extAbstFile) }}
+		<div class="paper-extended-abstract">
+			<a href="/{{ $year }}/extended_abstracts/{{ $extAbstFile }}" target="_blank">[extended abstract]</a>
+		</div>
+		{{ end }}
+
+		{{ $proceedings := index hugo.Data (printf "proceedings-%s" $year) | default dict }}
+		{{ with index $proceedings (printf "%d" $pid) }}
+		<div class="paper-proceedings">
+			<a href="https://doi.org/{{ . }}" target="_blank">[proceedings]</a>
+		</div>
+		{{ end }}
+
+		{{ $where := index $index (printf "%d" $pid) }}
+		{{ $video := partial "program/video.html" (dict "year" $year "pid" $pid) }}
+		{{ if and (not $video.id) $where (eq (len ($where.page.Params.papers | default slice)) 1) }}
+			{{/* a talk recorded as its (one-paper) session, e.g. merged papers */}}
+			{{ $video = partial "program/video.html" (dict "year" $year "session" $where.key) }}
+		{{ end }}
+		{{ with $video }}
+		{{ if .id }}
+		<div class="paper-youtubeid">
+			<a href="https://youtu.be/{{ .id }}{{ with .start }}?t={{ . }}{{ end }}" target="_blank">[YouTube{{ with .presenter }}, presented by {{ . }}{{ end }}]</a>
+		</div>
+		{{ end }}
+		{{ end }}
+
 		{{ with partial "program/slides.html" (dict "year" $year "pid" $pid) }}
 		<div class="paper-slides">
 			<a href="{{ . }}" target="_blank">[slides]</a>
 		</div>
 		{{ end }}
-	{{ end }}
 
-	{{ if $showSession }}
-		{{ with $where }}
-		<div class="paper-session">
-			<a href="{{ .page.RelPermalink }}#paper-{{ $pid }}">[{{ dateFormat "Mon 2 Jan" .day }}, {{ .time }}{{ if ne .page.Title $.paper.title }}: {{ .page.Title }}{{ end }}]</a>
-		</div>
+		{{ if $showSession }}
+			{{ with $where }}
+			<div class="paper-session">
+				<a href="{{ .page.RelPermalink }}#paper-{{ $pid }}">[{{ dateFormat "Mon 2 Jan" .day }}, {{ .time }}{{ if ne .page.Title $.paper.title }}: {{ .page.Title }}{{ end }}]</a>
+			</div>
+			{{ end }}
 		{{ end }}
 	{{ end }}
 </div>

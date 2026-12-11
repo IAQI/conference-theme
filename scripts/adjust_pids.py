@@ -5,10 +5,12 @@ data file without clashing ids.
 
     python3 adjust_pids.py posteronly.json posteronly-shifted.json --offset 1000
 
-Typical use: talks and posters come from different HotCRP instances that both
-number from 1. Shift the poster-only export by 1000 before sanitizing; talk and
-poster ids then never overlap, which presenters-YEAR.yml and the #paper-<pid>
-anchors rely on. "mergedwith" references are shifted as well.
+Use it when two exports of the same kind go into one data file, e.g. talks
+from two HotCRP instances that both number from 1. Talks and posters need no
+shifting: they are kept apart (data/posters-YEAR.json, "poster-<pid>" keys in
+presenters-YEAR.yml, `posters:` in session pages), so a poster may have the
+same id as a talk; shift posters only if you want their numbers to differ from
+the talks'. "mergedwith" references are shifted as well.
 """
 import argparse
 import json

@@ -1,8 +1,13 @@
-{{/* Returns a map from paper id (as a string) to where that paper is
-     presented: dict "page" (the session page), "day" and "time".
+{{/* Returns a map from paper id to where that paper is presented.
 
-     Built from data/schedule-YEAR.yml and the `papers:` lists of the session
-     pages it names, so it is always in sync with the schedule. Call it with
+     Talks: key "<id>" (e.g. "63") -> dict "page" (the session page), "key"
+     (the session key), "day" and "time" of the first slot that lists it.
+     Posters: key "poster-<id>" -> a list of such dicts, one per slot, since
+     a poster may be shown in several poster sessions.
+
+     Built from data/schedule-YEAR.yml and the `papers:` and `posters:` lists
+     of the session pages it names, so it is always in sync with the
+     schedule. Call it with
      partialCached "program/session-index.html" $year $year. */}}
 {{ $year := string . }}
 {{ $s := newScratch }}
@@ -10,12 +15,17 @@
 {{ range $day := $schedule }}
 	{{ range $slot := $day.sessions }}
 		{{ with site.GetPage (printf "/%s/sessions/%s" $year $slot.session) }}
-			{{ $page := . }}
+			{{ $where := dict "page" . "key" $slot.session "day" $day.day "time" $slot.time }}
 			{{ range $pid := .Params.papers }}
 				{{ $key := printf "%d" (int $pid) }}
 				{{ if not (index ($s.Get "idx" | default dict) $key) }}
-					{{ $s.SetInMap "idx" $key (dict "page" $page "key" $slot.session "day" $day.day "time" $slot.time) }}
+					{{ $s.SetInMap "idx" $key $where }}
 				{{ end }}
+			{{ end }}
+			{{ range $pid := .Params.posters }}
+				{{ $key := printf "poster-%d" (int $pid) }}
+				{{ $before := index ($s.Get "idx" | default dict) $key | default slice }}
+				{{ $s.SetInMap "idx" $key ($before | append $where) }}
 			{{ end }}
 		{{ end }}
 	{{ end }}

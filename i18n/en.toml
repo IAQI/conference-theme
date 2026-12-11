@@ -97,3 +97,10 @@ other = "No spam, only the latest news and updates!"
 
 [subscribe_action]
 other = "Subscribe"
+
+[schedule_posters]
+one = "{{ .Count }} poster"
+other = "{{ .Count }} posters"
+
+[posters_not_scheduled]
+other = "Not yet scheduled"

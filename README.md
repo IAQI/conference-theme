@@ -97,18 +97,25 @@ copy at the same path in its `layouts/`, `assets/` or `i18n/` folder.
 | `data/posters-YEAR.json` | `sanitize_hotcrp_json.py` | accepted posters, same format |
 | `data/schedule-YEAR.yml` | `generate_schedule.py` | days → slots `{session, time, end?, location?}` |
 | `data/locations-YEAR.yml` | `generate_schedule.py`, then by hand | rooms `{key, label, description?}` |
-| `content/YEAR/sessions/<key>.md` | `generate_schedule.py`, then by hand | one page per session: `title, format, tags, chair, papers[pids], speakers[keys], note`, plus a free text body |
-| `data/presenters-YEAR.yml` | `mark_presenters.py` | `"pid": ["First Last"]`, the presenting author(s) |
+| `content/YEAR/sessions/<key>.md` | `generate_schedule.py`, then by hand | one page per session: `title, format, tags, chair, papers[pids], posters[poster ids], speakers[keys], note`, plus a free text body |
+| `data/presenters-YEAR.yml` | `mark_presenters.py` | `"pid": ["First Last"]` for talks, `"poster-<pid>": [...]` for posters: the presenting author(s) |
 | `data/presenters-overrides-YEAR.yml` | by hand | corrections to the above |
-| `data/videos-YEAR.yml` | `fetch_videos.py` | `papers: {"pid": {id, presenter?}}`, `sessions: {"key": {id}}` |
+| `data/videos-YEAR.yml` | `fetch_videos.py` | `papers: {"pid": {id, presenter?}}` (talks), `sessions: {"key": {id}}` |
 | `data/videos-overrides-YEAR.yml` | by hand | corrections to the above |
-| `data/proceedings-YEAR.yml` | by hand | `"pid": DOI` |
-| `content/YEAR/extended_abstracts/<pid>_ext_abst.pdf` | by hand | extended abstracts |
+| `data/proceedings-YEAR.yml` | by hand | `"pid": DOI` (talks) |
+| `content/YEAR/extended_abstracts/<pid>_ext_abst.pdf` | by hand | extended abstracts (talks) |
 | `content/YEAR/sessions/slides/<pid>.pdf` | by hand | talk slides (older years: `QCrypt<YEAR>TalkSlides<NNN>…`) |
 | `content/YEAR/posters/<pid>.pdf` | by hand | poster PDFs |
 
 Older years may still use `data/youtube-YEAR.json` and `videoId`/`videoIds`
 in session pages. Both still work.
+
+**Talks and posters are kept apart.** A poster may have the same id as a talk
+(e.g. when posters come from a separate poster-only HotCRP that also numbers
+from 1). Videos, proceedings, extended abstracts and slides belong to talks
+only; presenters of posters are keyed `"poster-<pid>"`; session pages list
+talks under `papers:` and posters under `posters:`. Older presenters files
+with posters under their bare id still work, as long as no talk has that id.
 
 ## From accepted papers to the schedule
 
@@ -126,10 +133,14 @@ Download → JSON) and sanitize them:
 ```sh
 python3 ../conference-theme/scripts/sanitize_hotcrp_json.py private_data/hotcrp-talks.json \
     --decision accept -o data/accepted-papers-2027.json
-# posters from a separate HotCRP instance: shift their ids first, so that ids never clash
-python3 ../conference-theme/scripts/adjust_pids.py private_data/hotcrp-posters.json private_data/posters-shifted.json --offset 1000
-python3 ../conference-theme/scripts/sanitize_hotcrp_json.py private_data/posters-shifted.json --decision accept -o data/posters-2027.json
+# posters, e.g. from a separate poster-only HotCRP instance: they keep their own ids,
+# which may be the same as talk ids (see "Talks and posters are kept apart" above)
+python3 ../conference-theme/scripts/sanitize_hotcrp_json.py private_data/hotcrp-posters.json --decision accept -o data/posters-2027.json
 ```
+
+`adjust_pids.py` can still shift the poster ids (e.g. by 1000) if you prefer
+numbers that differ from the talks', but the posters then no longer show their
+HotCRP numbers.
 
 Useful options: `--search-arxiv` looks up the arXiv id of each paper (slow:
 3 s per paper), `--talk-type-from-decision` sorts papers into long-plenary /
@@ -199,18 +210,22 @@ still worked, and `hotcrp_csv_to_json.py` turns them into the same JSON
 
 The pages `{{< papers-accepted year=2027 >}}{{< /papers-accepted >}}` and
 `{{< posters-accepted year=2027 >}}{{< /posters-accepted >}}` show the lists right away.
+Once there are poster sessions (see below), each poster links to its session(s),
+and `{{< posters-accepted year=2027 by-session="true" >}}{{< /posters-accepted >}}`
+lists the posters under one heading per poster session.
 
 ### 2. The program (once the PC has fixed the schedule)
 
 Keep the program in **one spreadsheet**, one row per slot (e.g. a shared
 Google Sheet that the PC chairs fill in), exported as `program/program-2027.csv`:
 
-| day | time | end | session | title | format | tags | location | chair | papers | speakers | note |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2027-08-23 | 09:00 | 10:15 | tutorial/Smith | | tutorial | | Room 140 | Jane Doe | | Smith | |
-| 2027-08-23 | 10:15 | 10:45 | | Coffee Break | break | break | Lobby | | | | |
-| 2027-08-23 | 10:45 | 12:15 | contributed/1a | Contributed talks 1a: QKD | contributed | | Room 140 | Ann Chair | 12 7 31 | | |
-| 2027-08-23 | 14:00 | 14:20 | | | contributed | | Room 140 | | 63 | | |
+| day | time | end | session | title | format | tags | location | chair | papers | speakers | note | posters |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2027-08-23 | 09:00 | 10:15 | tutorial/Smith | | tutorial | | Room 140 | Jane Doe | | Smith | | |
+| 2027-08-23 | 10:15 | 10:45 | | Coffee Break | break | break | Lobby | | | | | |
+| 2027-08-23 | 10:45 | 12:15 | contributed/1a | Contributed talks 1a: QKD | contributed | | Room 140 | Ann Chair | 12 7 31 | | | |
+| 2027-08-23 | 14:00 | 14:20 | | | contributed | | Room 140 | | 63 | | | |
+| 2027-08-23 | 16:00 | 17:30 | poster/a | Poster session A | poster | poster | Foyer | | | | | odd |
 
 - **session** names the page `content/YEAR/sessions/<session>.md`.
   - If it is empty and the slot has one paper, it becomes `contributed/<pid>`
@@ -220,6 +235,10 @@ Google Sheet that the PC chairs fill in), exported as `program/program-2027.csv`
     several rows.
 - **papers** and **speakers** are separated by spaces. Speaker keys are the
   `key:` of the pages in `content/YEAR/speakers/`.
+- **posters** (optional column) puts posters of `data/posters-YEAR.json` into a
+  poster session: ids, ranges (`7-500`), `odd`, `even` or `all`, separated by
+  spaces. A poster may be in several sessions. The session page lists its
+  posters, the schedule card shows how many there are.
 - **location** is the room as displayed. Rooms get keys in
   `data/locations-YEAR.yml`, where you can add a `description`.
 - **Parallel sessions** are simply rows with the same day and time; they are
@@ -232,7 +251,8 @@ python3 ../conference-theme/scripts/generate_schedule.py --year 2027 --program p
 
 The generator writes `data/schedule-2027.yml` and `data/locations-2027.yml`,
 and creates or updates the session pages. It reports paper ids that are not
-in the accepted list and accepted papers that are not scheduled.
+in the accepted list and accepted papers that are not scheduled, and likewise
+for posters once some row has posters.
 
 **Re-run it after every change to the spreadsheet; it is safe to repeat.**
 - **Session pages:** in pages that already exist, it only updates the keys
@@ -251,12 +271,13 @@ python3 ../conference-theme/scripts/mark_presenters.py --year 2027 \
     --registrations private_data/registrations.xlsx private_data/registrations-late.csv
 ```
 
-- **Matching:** the script matches each declared title to an accepted paper,
-  then uses the person's name to pick the author. It writes
-  `data/presenters-2027.yml`.
+- **Matching:** the script matches each declared title to an accepted paper
+  (talks) or poster, then uses the person's name to pick the author. It writes
+  `data/presenters-2027.yml`, with talks under their id and posters under
+  `poster-<id>`.
 - **Unresolved rows** are listed for a human. Put decisions in
-  `data/presenters-overrides-2027.yml` (`"63": ["Joseph Carolan"]`); they
-  always win.
+  `data/presenters-overrides-2027.yml` (`"63": ["Joseph Carolan"]`,
+  `"poster-63": ["Ada Lovelace"]`); they always win.
 - **Without registrations:** if the presenters are known otherwise, fill only
   the overrides file and run the script without `--registrations`.
 - **Display:** presenters are shown in **bold** on paper lists and in

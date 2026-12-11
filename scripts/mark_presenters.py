@@ -8,8 +8,10 @@ have to hand -- one spreadsheet per presentation type at first, later a combined
 csv of everyone registered so far -- so this script reads them all, sorts their
 rows by the kind each declares, matches those titles against the matching
 accepted-submission data and writes the union to a `presenters-<year>.yml` data
-file mapping each paper id to the name(s) of its presenting author(s), so that
-Hugo can render them in bold.
+file mapping each talk's paper id ("63") and each poster's "poster-<id>"
+("poster-63") to the name(s) of its presenting author(s), so that Hugo can
+render them in bold. Posters have keys of their own because their ids may be
+those of talks (e.g. a separate poster-only HotCRP numbers from 1 as well).
 
 Later exports repeat rows from earlier ones, and sometimes rows of their own, so
 identical declarations are read once. Counting a person twice would not merely be
@@ -66,11 +68,26 @@ TITLE_NEAR_MISS_THRESHOLD = 0.5
 # presenting" column, and the accepted-submission file whose titles they declare.
 # Every kind is matched only against its own submissions and only against the
 # rows that declare it, so a poster title can never be fuzzy-matched to a
-# similarly named talk, and the results are merged into one presenters file.
+# similarly named talk, and the results are merged into one presenters file,
+# posters under keys of their own (see presenter_key).
 SOURCES = [
     ("talks", {"oral", "both"}, "accepted-papers-{year}.json"),
     ("posters", {"poster", "both"}, "posters-{year}.json"),
 ]
+
+
+def presenter_key(kind, pid):
+    """
+    The key of a talk or poster in the presenters file: "63" for talk #63,
+    "poster-63" for poster #63, so that a talk and a poster may share an id.
+    """
+    return f"poster-{int(pid)}" if kind == "posters" else str(int(pid))
+
+
+def key_order(key):
+    """Sort key for presenters-file keys: talks by id, then posters by id."""
+    poster = key.startswith("poster-")
+    return (poster, int(key[len("poster-"):] if poster else key))
 
 
 # Characters that transliterate to more than one ASCII letter, and so are not
@@ -584,13 +601,14 @@ def load_overrides(path):
     read, never written.
 
     An entry replaces whatever the sheet produced for that paper, so it can add,
-    correct or (with an empty list) suppress a bolding.
+    correct or (with an empty list) suppress a bolding. Talks are keyed by
+    their paper id, posters by "poster-<id>".
 
     Args:
         path (Path): Path to the overrides file.
 
     Returns:
-        dict: Paper id to list of names, keyed by int. Empty if absent.
+        dict: Key ("63" or "poster-63") to list of names. Empty if absent.
 
     Raises:
         ValueError: If the file is not a mapping of paper id to a list of names.
@@ -610,21 +628,24 @@ def load_overrides(path):
                 f"{path}: entry \"{pid}\" must be a list of names, got {names!r}. "
                 f"Write it as [\"{names}\"] if you meant a single presenter."
             )
-        try:
-            key = int(pid)
-        except (TypeError, ValueError):
-            raise ValueError(f"{path}: \"{pid}\" is not a paper id") from None
-        overrides[key] = [str(name) for name in names]
+        key = str(pid)
+        if not re.fullmatch(r"(poster-)?\d+", key):
+            raise ValueError(
+                f"{path}: \"{pid}\" is not a paper id (\"63\") or a poster id (\"poster-63\")"
+            )
+        overrides[presenter_key("posters" if key.startswith("poster-") else "talks",
+                                key.removeprefix("poster-"))] = [str(name) for name in names]
     return overrides
 
 
 def write_presenters(path, assignments, year, sheets):
     """
-    Write the presenters data file with string keys sorted by paper id.
+    Write the presenters data file: talks, then posters, each sorted by id.
 
     Args:
         path (Path): Destination path.
-        assignments (dict): Paper id to list of presenting author names.
+        assignments (dict): Key ("63" or "poster-63") to list of presenting
+            author names.
         year (str): Conference year, used in the file header.
         sheets (list): Spreadsheets the assignments were derived from.
     """
@@ -638,9 +659,9 @@ def write_presenters(path, assignments, year, sheets):
         f"# Do not hand-edit: re-running the script rewrites this file from those",
         f"# spreadsheets. Put manual decisions in presenters-overrides-{year}.yml instead.",
     ]
-    for pid in sorted(assignments):
-        names = ", ".join(json.dumps(name, ensure_ascii=False) for name in assignments[pid])
-        lines.append(f'"{pid}": [{names}]')
+    for key in sorted(assignments, key=key_order):
+        names = ", ".join(json.dumps(name, ensure_ascii=False) for name in assignments[key])
+        lines.append(f'"{key}": [{names}]')
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -678,7 +699,6 @@ def main():
     problems = []
     decisions = []
     tallies = []
-    claimed_by = {}
     for kind, declared, papers_name in SOURCES:
         papers_path = args.data_dir / papers_name.format(year=args.year)
         if not papers_path.is_file():
@@ -686,27 +706,13 @@ def main():
             continue
         papers = json.loads(papers_path.read_text(encoding="utf-8"))
 
-        # One presenters file can only be keyed by paper id if the ids mean the
-        # same submission everywhere. They come from a single HotCRP today, but
-        # a list rebuilt with its own numbering would silently bold the wrong
-        # authors, so say so loudly instead.
-        clashes = sorted(int(paper["pid"]) for paper in papers if int(paper["pid"]) in claimed_by)
-        if clashes:
-            print(
-                f"error: {papers_path} reuses paper id(s) "
-                f"{', '.join(f'#{pid}' for pid in clashes[:10])} already used by the "
-                f"{claimed_by[clashes[0]]}; they cannot share one presenters file",
-                file=sys.stderr,
-            )
-            return 1
-        claimed_by.update({int(paper["pid"]): kind for paper in papers})
-
         registrations = []
         for sheet in sheets:
             registrations += select_kind(parse_registrations(read_rows(sheet)), declared)
         registrations = dedupe(registrations)
         found, issues, narrowings = resolve(registrations, papers)
-        assignments.update(found)
+        # talks and posters may share ids: posters get keys of their own
+        assignments.update({presenter_key(kind, pid): names for pid, names in found.items()})
         problems += [(kind, *issue) for issue in issues]
         decisions += [(kind, *narrowing) for narrowing in narrowings]
         tallies.append((kind, sheets, papers_path, len(registrations), len(papers), len(found)))
