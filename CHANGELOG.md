@@ -24,13 +24,13 @@ Fixes only: next patch version. New features: next minor version.
   slides are looked up for talks only, and poster presenters are keyed
   `"poster-<pid>"` in `presenters-YEAR.yml` (`mark_presenters.py`,
   `quantumdb_presenters.py`). Older presenters files still work. Shifting
-  poster ids with `adjust_pids.py` is no longer needed (#PR).
+  poster ids with `adjust_pids.py` is no longer needed (#28).
 - Poster sessions: session pages can list posters (`posters: [ids]`, or a
   `posters` column in the program spreadsheet with ids, ranges, `odd`, `even`
   or `all`); posters link to their session(s), schedule cards show the number
   of posters, `papers.json` and `program.json` include them, and
   `{{< posters-accepted by-session="true" >}}` lists posters by session
-  (optional; nothing changes without it) (#PR).
+  (optional; nothing changes without it) (#28).
 
 - Menu items can open in a new tab: `newTab = true` under `[menu.<year>.params]`
   in `hugo.toml`, for links to other sites (optional; nothing changes without
