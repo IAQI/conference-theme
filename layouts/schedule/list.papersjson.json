@@ -1,21 +1,24 @@
 {{- /* /YEAR/schedule/papers.json: accepted papers (talks) and posters as data,
-     each talk with the session(s) where it is presented. Switched on like
+     each with the session(s) where it is presented. Switched on like
      program.json (see list.programjson.json). */ -}}
 {{- $year := partial "program/year.html" . -}}
 {{- $event := partial "program/event.html" $year -}}
 
-{{- /* paper id -> sessions presenting it */ -}}
+{{- /* paper id -> sessions presenting it: talks keyed "<id>", posters
+     "poster-<id>" (a poster may have the same id as a talk) */ -}}
 {{- $where := dict -}}
 {{- range $day := partial "program/schedule-records.html" (dict "year" $year "tz" $event.timezone) -}}
 	{{- range $s := $day.sessions -}}
-		{{- range $paper := $s.papers | default slice -}}
-			{{- $ids := slice $paper.pid | append ($paper.mergedWith | default slice) -}}
-			{{- range $ids -}}
-				{{- $k := printf "%d" (int .) -}}
-				{{- $entry := dict "title" $s.title "url" $s.url "start" $s.start -}}
-				{{- with $s.end }}{{ $entry = merge $entry (dict "end" .) }}{{ end -}}
-				{{- with $s.rooms }}{{ $entry = merge $entry (dict "rooms" .) }}{{ end -}}
-				{{- $where = merge $where (dict $k ((index $where $k | default slice) | append $entry)) -}}
+		{{- $entry := dict "title" $s.title "url" $s.url "start" $s.start -}}
+		{{- with $s.end }}{{ $entry = merge $entry (dict "end" .) }}{{ end -}}
+		{{- with $s.rooms }}{{ $entry = merge $entry (dict "rooms" .) }}{{ end -}}
+		{{- range $kind, $list := dict "" ($s.papers | default slice) "poster-" ($s.posters | default slice) -}}
+			{{- range $paper := $list -}}
+				{{- $ids := slice $paper.pid | append ($paper.mergedWith | default slice) -}}
+				{{- range $ids -}}
+					{{- $k := printf "%s%d" $kind (int .) -}}
+					{{- $where = merge $where (dict $k ((index $where $k | default slice) | append $entry)) -}}
+				{{- end -}}
 			{{- end -}}
 		{{- end -}}
 	{{- end -}}
@@ -29,7 +32,9 @@
 {{- end -}}
 {{- $posters := slice -}}
 {{- range index hugo.Data (printf "posters-%s" $year) | default slice -}}
-	{{- $posters = $posters | append (partial "program/paper-record.html" (dict "paper" . "year" $year)) -}}
+	{{- $r := partial "program/paper-record.html" (dict "paper" . "year" $year "kind" "poster") -}}
+	{{- with index $where (printf "poster-%d" (int .pid)) }}{{ $r = merge $r (dict "sessions" .) }}{{ end -}}
+	{{- $posters = $posters | append $r -}}
 {{- end -}}
 
 {{- $out := dict "conference" (partial "program/event-public.html" $year) "talks" $talks "posters" $posters -}}

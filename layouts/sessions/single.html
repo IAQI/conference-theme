@@ -3,7 +3,8 @@
      data/schedule-YEAR.yml uses (e.g. "contributed/63", "invited/Goldin").
 
      Front matter: title, format, tags, level, chair, speakers (speaker keys),
-     papers (paper ids), presentation / presentations (slide URLs),
+     papers (paper ids), posters (poster ids),
+     presentation / presentations (slide URLs),
      videoId (+ videoTime), videoIds (older pages).
      Recordings listed in data/videos-YEAR.yml are embedded automatically. */}}
 {{ $currentYear := partial "program/year.html" . }}
@@ -121,6 +122,29 @@
 					{{ end }}
 				{{ end }}
 			</ul>
+
+			{{/* posters shown in this session (front matter posters: [ids]),
+			     numbered by their id as on the list of accepted posters */}}
+			{{ with .Params.posters }}
+			{{ $posters := index hugo.Data (printf "posters-%s" $currentYear) | default slice }}
+			<div class="papers">
+				<ul class="poster-list">
+					{{ range $pid := . }}
+						{{ range first 1 (where $posters "pid" (int $pid)) }}
+						{{ if partial "program/should-display.html" . }}
+						<li value="{{ .pid }}">
+							{{ partial "paper.html" (dict "paper" . "currentYear" $currentYear "kind" "poster" "showSession" false) }}
+							{{ range partial "program/merged-papers.html" (dict "paper" . "papers" $posters) }}
+								merged with
+								{{ partial "paper.html" (dict "paper" . "currentYear" $currentYear "kind" "poster" "showSession" false) }}
+							{{ end }}
+						</li>
+						{{ end }}
+						{{ end }}
+					{{ end }}
+				</ul>
+			</div>
+			{{ end }}
 			<div class="content">{{ .Content }}</div>
 		</div>
 	</div>

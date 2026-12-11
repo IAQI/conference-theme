@@ -1,0 +1,29 @@
+{{/* Returns the presenting author(s) of a talk or poster: a list of names,
+     empty when none are known.
+
+     Expects dict "paper" (the record), "year" and "kind" ("talk", the
+     default, or "poster").
+
+     Source: data/presenters-YEAR.yml, written by scripts/mark_presenters.py.
+     Talks are keyed by their paper id ("63"), posters by "poster-<id>"
+     ("poster-63"), so a talk and a poster may have the same id. Older files
+     keyed posters by their bare id; such an entry is still used for a poster,
+     but only when no talk has that id. */}}
+{{ $year := string .year }}
+{{ $pid := int .paper.pid }}
+{{ $byYear := index hugo.Data (printf "presenters-%s" $year) | default dict }}
+{{ $names := slice }}
+{{ if eq (.kind | default "talk") "poster" }}
+	{{ $key := printf "poster-%d" $pid }}
+	{{ if isset $byYear $key }}
+		{{ $names = index $byYear $key | default slice }}
+	{{ else }}
+		{{ $talks := index hugo.Data (printf "accepted-papers-%s" $year) | default slice }}
+		{{ if not (where $talks "pid" $pid) }}
+			{{ $names = index $byYear (printf "%d" $pid) | default slice }}
+		{{ end }}
+	{{ end }}
+{{ else }}
+	{{ $names = index $byYear (printf "%d" $pid) | default slice }}
+{{ end }}
+{{ return $names }}

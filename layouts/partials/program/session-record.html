@@ -7,7 +7,8 @@
        tz     IANA time zone of the conference (optional)
 
      Returns dict: key, title, url, date, start, end (ISO 8601), rooms (labels),
-     format, tags, chair, speakers (names), papers (see paper-record.html),
+     format, tags, chair, speakers (names), papers and posters (see
+     paper-record.html),
      video (URL), note. Empty fields are left out. */}}
 {{ $page := .page }}
 {{ $slot := .slot }}
@@ -53,6 +54,17 @@
 	{{ end }}
 {{ end }}
 {{ with $records }}{{ $out = merge $out (dict "papers" .) }}{{ end }}
+
+{{ with $p.posters }}
+	{{ $all := index hugo.Data (printf "posters-%s" $year) | default slice }}
+	{{ $posters := slice }}
+	{{ range $pid := . }}
+		{{ range first 1 (where $all "pid" (int $pid)) }}
+			{{ $posters = $posters | append (partial "program/paper-record.html" (dict "paper" . "year" $year "kind" "poster")) }}
+		{{ end }}
+	{{ end }}
+	{{ with $posters }}{{ $out = merge $out (dict "posters" .) }}{{ end }}
+{{ end }}
 
 {{ with (partial "program/video.html" (dict "year" $year "session" $slot.session)).id | default $p.videoId }}
 	{{ $out = merge $out (dict "video" (printf "https://youtu.be/%s" .)) }}

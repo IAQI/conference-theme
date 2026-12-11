@@ -5,7 +5,8 @@
 
      Session page front matter used here:
        title, chair, note, cardOptions, tags, level, showContent,
-       papers (paper ids), paperTitleOverrides, speakers (speaker keys),
+       papers (paper ids), paperTitleOverrides, posters (poster ids: only
+       their number is shown), speakers (speaker keys),
        videoId, presentation(s)
 
      The whole card links to the session page. Links that leave the card
@@ -89,6 +90,11 @@
 		{{ end }}
 	</ul>
 	{{ end }}{{ end }}
+
+	{{/* a poster session: the number of posters, not hundreds of titles */}}
+	{{ with $page.Params.posters }}
+	<div class="poster-count">{{ i18n "schedule_posters" (len .) }}</div>
+	{{ end }}
 
 	{{ if and $page.Params.speakers (ne site.Params.programScheduleSpeakers false) }}
 	<ul class="speakers">

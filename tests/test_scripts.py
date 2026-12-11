@@ -158,6 +158,92 @@ class QuantumDBPresentersTest(unittest.TestCase):
         self.assertNotIn("Less is More", out)                   # invited talks are not papers
 
 
+# posters from a separate poster-only HotCRP: ids 7 and 8 are also talk ids
+POSTERS = [
+    {"pid": 7, "title": "Quantum money from lattices", "authors": [{"first": "Carol", "last": "Poster"}]},
+    {"pid": 8, "title": "Error correction on a budget", "authors": [{"first": "Dan", "last": "Poster"}]},
+    {"pid": 9, "title": "Entanglement witnesses in practice", "authors": [{"first": "Eve", "last": "Poster"}]},
+    {"pid": 12, "title": "Noisy channels and their capacities", "authors": [{"first": "Fay", "last": "Poster"}]},
+]
+
+
+class PostersTest(unittest.TestCase):
+    """Talks and posters may share ids; posters can belong to poster sessions."""
+
+    def setUp(self):
+        self.site = Site()
+        self.addCleanup(self.site.tmp.cleanup)
+        self.root = self.site.root
+        (self.root / "data" / "posters-2026.json").write_text(json.dumps(POSTERS))
+
+    def test_mark_presenters_keeps_talks_and_posters_apart(self):
+        (self.root / "reg.csv").write_text(
+            "First name,Last name,Will you be presenting?,Title of presentation\n"
+            "Ada,Lovelace,oral,A rigorous and complete security proof of decoy-state BB84\n"
+            "Carol,Poster,poster,Quantum money from lattices\n")
+        (self.root / "data" / "presenters-overrides-2026.yml").write_text(
+            '"poster-8": ["Dan Poster"]\n"63": ["Joseph Carolan"]\n')
+        run("mark_presenters.py", "--year", "2026", "--registrations", "reg.csv", cwd=self.root)
+        text = (self.root / "data/presenters-2026.yml").read_text()
+        presenters = yaml.safe_load(text)
+        self.assertEqual(presenters["7"], ["Ada Lovelace"])          # talk #7
+        self.assertEqual(presenters["poster-7"], ["Carol Poster"])   # poster #7, same id
+        self.assertEqual(presenters["poster-8"], ["Dan Poster"])     # override for a poster
+        self.assertEqual(presenters["63"], ["Joseph Carolan"])       # override for a talk
+        self.assertNotIn("8", presenters)
+        keys = [line.split(":")[0] for line in text.splitlines() if not line.startswith("#")]
+        self.assertEqual(keys, ['"7"', '"63"', '"poster-7"', '"poster-8"'])  # talks, then posters
+
+    def test_mark_presenters_rejects_bad_override_keys(self):
+        (self.root / "data" / "presenters-overrides-2026.yml").write_text('"talk-7": ["Ada Lovelace"]\n')
+        result = subprocess.run([sys.executable, str(SCRIPTS / "mark_presenters.py"), "--year", "2026"],
+                                cwd=self.root, capture_output=True, text=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("talk-7", result.stderr)
+
+    def test_quantumdb_presenters_keeps_talks_and_posters_apart(self):
+        export = {"publications": [
+            {"title": "A rigorous and complete security proof of decoy-state BB84", "paper_type": "regular",
+             "authors": [{"name": "Ada Lovelace", "is_presenter": True}]},
+            {"title": "Quantum money from lattices", "paper_type": "poster",
+             "authors": [{"name": "Carol Poster", "is_presenter": True}]},
+        ]}
+        (self.root / "qdb.json").write_text(json.dumps(export))
+        run("quantumdb_presenters.py", "--venue", "qcrypt", "--year", "2026", "--from-json", "qdb.json",
+            cwd=self.root)
+        presenters = yaml.safe_load((self.root / "data/presenters-2026.yml").read_text())
+        self.assertEqual(presenters, {"7": ["Ada Lovelace"], "poster-7": ["Carol Poster"]})
+
+    def test_poster_sessions(self):
+        program = PROGRAM + ("2026-08-24,16:00,17:30,poster/odd,Poster session A,poster,,Lobby,,,,,odd\n"
+                             "2026-08-25,16:00,17:30,poster/even,Poster session B,poster,,Lobby,,,,,8-10\n")
+        (self.root / "program.csv").write_text(program.replace(
+            "papers,speakers,note\n", "papers,speakers,note,posters\n", 1))
+        out = run("generate_schedule.py", "--year", "2026", "--program", "program.csv", cwd=self.root)
+        odd = yaml.safe_load((self.root / "content/2026/sessions/poster/odd.md").read_text().split("---")[1])
+        even = yaml.safe_load((self.root / "content/2026/sessions/poster/even.md").read_text().split("---")[1])
+        self.assertEqual(odd["posters"], [7, 9])
+        self.assertEqual(even["posters"], [8, 9])     # a poster may be in two sessions
+        self.assertNotIn("papers", odd)
+        self.assertIn("1 poster(s) in no poster session: #12", out)
+        self.assertNotIn("paper #8 is not", out)   # poster ids are not checked against the talks
+
+    def test_poster_column_errors(self):
+        program = PROGRAM.replace("papers,speakers,note\n", "papers,speakers,note,posters\n", 1) \
+            + "2026-08-24,16:00,17:30,poster/a,Posters,poster,,Lobby,,,,,99 100-200\n"
+        (self.root / "program.csv").write_text(program)
+        out = run("generate_schedule.py", "--year", "2026", "--program", "program.csv", "--check",
+                  cwd=self.root)
+        self.assertIn("poster #99 is not in the posters file", out)
+        self.assertIn("no poster in 100-200", out)
+
+    def test_program_without_posters_column(self):
+        out = run("generate_schedule.py", "--year", "2026", "--program", "program.csv", cwd=self.root)
+        self.assertNotIn("poster", out)    # no poster sessions: posters are not reported
+        page = (self.root / "content/2026/sessions/contributed/7.md").read_text()
+        self.assertNotIn("posters", page)
+
+
 class SanitizeTest(unittest.TestCase):
     def test_sanitize(self):
         with tempfile.TemporaryDirectory() as d:

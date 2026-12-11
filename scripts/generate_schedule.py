@@ -20,6 +20,10 @@ from a shared Google Sheet) has one row per slot of the schedule:
   location   room as displayed, e.g. "Learning Crossroads (CRX), Room 140"
   chair      optional session chair
   papers     optional paper ids, separated by spaces, commas or semicolons
+  posters    optional, for poster sessions: poster ids (data/posters-YEAR.json,
+             which may coincide with paper ids), ranges such as 7-500, or
+             "odd", "even" or "all", separated likewise; e.g. "odd" for one
+             session and "even" for the next. The column may be left out.
   speakers   optional speaker keys (content/YEAR/speakers/**.md "key:"), separated likewise
   note       optional short note shown on the schedule card
 
@@ -33,7 +37,8 @@ It writes
                              created if missing; in existing pages only the
                              keys above are updated (only when the cell is not
                              empty), everything else and the page body stay.
-and reports paper ids that are unknown or not scheduled. With --check
+and reports paper and poster ids that are unknown or not scheduled
+(posters only once some row lists posters). With --check
 nothing is written. Running it twice gives the same files.
 """
 import argparse
@@ -48,7 +53,7 @@ from pathlib import Path
 import yaml
 
 FIELDS = ["day", "time", "end", "session", "title", "format", "tags", "location",
-          "chair", "papers", "speakers", "note"]
+          "chair", "papers", "speakers", "note", "posters"]
 
 
 class Quoted(str):
@@ -98,10 +103,44 @@ def read_program(path):
         row["time"], row["end"] = hhmm(row["time"], where), hhmm(row["end"], where)
         row["papers"] = [int(p.lstrip("#")) for p in split_list(row["papers"])]
         row["speakers"] = split_list(row["speakers"])
+        row["posters"] = split_list(row["posters"])
         row["tags"] = split_list(row["tags"])
         row["line"] = where
         out.append(row)
     return out
+
+
+def expand_posters(tokens, posters, where):
+    """Poster ids named by a `posters` cell, in the order of posters-YEAR.json.
+
+    tokens  the cell split into words: ids (#7 or 7), ranges (7-500), odd,
+            even, all
+    posters the poster ids of posters-YEAR.json, in file order
+    Returns (ids, problems)."""
+    chosen, problems = set(), []
+    for token in tokens:
+        word = token.lower()
+        m = re.fullmatch(r"#?(\d+)(?:-#?(\d+))?", word)
+        if word in ("all", "odd", "even"):
+            if not posters:
+                problems.append(f"{where}: posters {token!r} but there is no posters file")
+            chosen |= {pid for pid in posters
+                       if word == "all" or pid % 2 == (1 if word == "odd" else 0)}
+        elif m and m.group(2):
+            lo, hi = int(m.group(1)), int(m.group(2))
+            chosen |= {pid for pid in posters if lo <= pid <= hi}
+            if not any(lo <= pid <= hi for pid in posters):
+                problems.append(f"{where}: no poster in {token}")
+        elif m:
+            pid = int(m.group(1))
+            if pid not in posters:
+                problems.append(f"{where}: poster #{pid} is not in the posters file")
+            chosen.add(pid)
+        else:
+            raise SystemExit(f"{where}: cannot read posters {token!r} "
+                             "(use ids, ranges like 7-500, odd, even or all)")
+    order = {pid: n for n, pid in enumerate(posters)}
+    return sorted(chosen, key=lambda pid: (order.get(pid, len(order)), pid)), problems
 
 
 def load_front_matter(path):
@@ -133,6 +172,9 @@ def main(argv=None):
     papers_file = site / "data" / f"accepted-papers-{year}.json"
     papers = {int(p["pid"]): p for p in json.loads(papers_file.read_text(encoding="utf-8"))} \
         if papers_file.exists() else {}
+    posters_file = site / "data" / f"posters-{year}.json"
+    posters = [int(p["pid"]) for p in json.loads(posters_file.read_text(encoding="utf-8"))] \
+        if posters_file.exists() else []
     merged_away = set()
     for p in papers.values():
         m = p.get("mergedwith")
@@ -168,6 +210,8 @@ def main(argv=None):
         for pid in row["papers"]:
             if papers and pid not in papers:
                 problems.append(f"{row['line']}: paper #{pid} is not in {papers_file.name}")
+        row["posters"], issues = expand_posters(row["posters"], posters, row["line"])
+        problems += issues
         if row["session"] not in sessions:
             sessions[row["session"]] = row
 
@@ -187,6 +231,13 @@ def main(argv=None):
     scheduled = {pid for row in rows for pid in row["papers"]}
     for pid in sorted(set(papers) - scheduled - merged_away):
         problems.append(f"paper #{pid} ({papers[pid].get('title', '')[:60]}) is not scheduled")
+    posters_scheduled = {pid for row in rows for pid in row["posters"]}
+    if posters_scheduled:
+        unscheduled = [pid for pid in posters if pid not in posters_scheduled]
+        if unscheduled:
+            shown = ", ".join(f"#{pid}" for pid in unscheduled[:20])
+            more = f" and {len(unscheduled) - 20} more" if len(unscheduled) > 20 else ""
+            problems.append(f"{len(unscheduled)} poster(s) in no poster session: {shown}{more}")
 
     # session pages
     pages = []
@@ -205,6 +256,7 @@ def main(argv=None):
             ("tags", row["tags"]),
             ("chair", row["chair"]),
             ("papers", row["papers"]),
+            ("posters", row["posters"]),
             ("speakers", row["speakers"]),
             ("note", row["note"]),
         ])
@@ -226,7 +278,9 @@ def main(argv=None):
     changed = [(p, t) for p, t in outputs if not p.exists() or p.read_text(encoding="utf-8") != t] + pages
 
     print(f"{len(rows)} slots on {len(days)} days, {len(sessions)} sessions, "
-          f"{len(scheduled)} papers, {len(locations)} rooms")
+          f"{len(scheduled)} papers, "
+          + (f"{len(posters_scheduled)} posters, " if posters_scheduled else "")
+          + f"{len(locations)} rooms")
     for p in problems:
         print("  ! " + p)
     for path, text in changed:

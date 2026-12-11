@@ -7,13 +7,72 @@
        session    - read data/posters_<session>.json instead (older years)
        parity     - "even" or "odd": only posters with an even / odd id,
                     for poster sessions split by number
-       presenters - "false" to not emphasise presenting authors */}}
+       presenters - "false" to not emphasise presenting authors
+       by-session - "true": one heading per poster session (session pages
+                    with a `posters:` list, in the order of
+                    data/schedule-YEAR.yml), its posters below; posters in no
+                    session follow under "Not yet scheduled". Without it, each
+                    poster links to its session(s). */}}
 {{ $year := .Get "year" | default (partial "program/year.html" .Page) | string }}
 {{ $presenters := ne (.Get "presenters" | default "true" | string) "false" }}
 {{ $parity := .Get "parity" }}
+{{ $bySession := eq (.Get "by-session" | default "false" | string) "true" }}
 {{ $dataKey := printf "posters-%s" $year }}
 {{ with .Get "session" }}{{ $dataKey = printf "posters_%s" . }}{{ end }}
 {{ $papers := index hugo.Data $dataKey | default slice }}
+
+{{/* the posters to list, in the order of the data file */}}
+{{ $shown := slice }}
+{{ range $paper := $papers }}
+	{{ $keep := partial "program/should-display.html" $paper }}
+	{{ if and $keep (eq $parity "even") }}{{ $keep = eq (mod (int $paper.pid) 2) 0 }}{{ end }}
+	{{ if and $keep (eq $parity "odd") }}{{ $keep = eq (mod (int $paper.pid) 2) 1 }}{{ end }}
+	{{ if $keep }}{{ $shown = $shown | append $paper }}{{ end }}
+{{ end }}
+
+{{/* groups to show: [{page, slots, posters}] per poster session, then
+     [{title, posters}] for the unscheduled ones; one group without a
+     heading when not listed by session */}}
+{{ $groups := slice }}
+{{ if $bySession }}
+	{{ $order := slice }}
+	{{ $slots := dict }}
+	{{ $members := dict }}
+	{{ range $day := index hugo.Data (printf "schedule-%s" $year) | default slice }}
+		{{ range $slot := $day.sessions }}
+			{{ with site.GetPage (printf "/%s/sessions/%s" $year $slot.session) }}
+				{{ with .Params.posters }}
+					{{ if not (in $order $slot.session) }}
+						{{ $order = $order | append $slot.session }}
+						{{ $ids := dict }}
+						{{ range . }}{{ $ids = merge $ids (dict (printf "%d" (int .)) true) }}{{ end }}
+						{{ $members = merge $members (dict $slot.session $ids) }}
+					{{ end }}
+					{{ $slots = merge $slots (dict $slot.session ((index $slots $slot.session | default slice) | append (dict "day" $day.day "time" $slot.time))) }}
+				{{ end }}
+			{{ end }}
+		{{ end }}
+	{{ end }}
+	{{ $scheduled := dict }}
+	{{ range $key := $order }}
+		{{ $ids := index $members $key }}
+		{{ $list := slice }}
+		{{ range $shown }}
+			{{ $k := printf "%d" (int .pid) }}
+			{{ if index $ids $k }}{{ $list = $list | append . }}{{ $scheduled = merge $scheduled (dict $k true) }}{{ end }}
+		{{ end }}
+		{{ $groups = $groups | append (dict "page" (site.GetPage (printf "/%s/sessions/%s" $year $key)) "slots" (index $slots $key) "posters" $list) }}
+	{{ end }}
+	{{ $rest := slice }}
+	{{ range $shown }}{{ if not (index $scheduled (printf "%d" (int .pid))) }}{{ $rest = $rest | append . }}{{ end }}{{ end }}
+	{{ if and $rest $groups }}
+		{{ $groups = $groups | append (dict "title" (i18n "posters_not_scheduled") "posters" $rest) }}
+	{{ else if $rest }}
+		{{ $groups = slice (dict "posters" $rest) }}
+	{{ end }}
+{{ else }}
+	{{ $groups = slice (dict "posters" $shown) }}
+{{ end }}
 
 <section class="papers">
 	{{/* fix as suggested in https://github.com/gohugoio/hugo/issues/6984#issuecomment-617879910 */}}
@@ -21,20 +80,23 @@
 		{{ .Inner }}
 	</div>
 
+	{{ range $group := $groups }}
+	{{ with $group.page }}
+	<h3 class="poster-session" id="{{ anchorize .Title }}"><a href="{{ .RelPermalink }}">{{ .Title }}</a></h3>
+	<p class="poster-session-time">{{ range $i, $s := $group.slots }}{{ if $i }}; {{ end }}{{ dateFormat "Monday 2 January" $s.day }}, {{ $s.time }}{{ end }}</p>
+	{{ else }}{{ with $group.title }}
+	<h3 class="poster-session" id="{{ anchorize . }}">{{ . }}</h3>
+	{{ end }}{{ end }}
 	<ul class="poster-list">
-		{{ range $paper := $papers }}
-			{{ $keep := partial "program/should-display.html" $paper }}
-			{{ if and $keep (eq $parity "even") }}{{ $keep = eq (mod (int $paper.pid) 2) 0 }}{{ end }}
-			{{ if and $keep (eq $parity "odd") }}{{ $keep = eq (mod (int $paper.pid) 2) 1 }}{{ end }}
-			{{ if $keep }}
+		{{ range $paper := $group.posters }}
 			<li value="{{ $paper.pid }}">
-				{{ partial "paper.html" (dict "paper" $paper "currentYear" $year "presenters" $presenters "kind" "poster" "showSession" false) }}
+				{{ partial "paper.html" (dict "paper" $paper "currentYear" $year "presenters" $presenters "kind" "poster" "showSession" (not $bySession)) }}
 				{{ range partial "program/merged-papers.html" (dict "paper" $paper "papers" $papers) }}
 					merged with
-					{{ partial "paper.html" (dict "paper" . "currentYear" $year "presenters" $presenters "kind" "poster" "showSession" false) }}
+					{{ partial "paper.html" (dict "paper" . "currentYear" $year "presenters" $presenters "kind" "poster" "showSession" (not $bySession)) }}
 				{{ end }}
 			</li>
-			{{ end }}
 		{{ end }}
 	</ul>
+	{{ end }}
 </section>
